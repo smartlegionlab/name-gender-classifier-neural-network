@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Name Gender Classifier Neural Network</title>
+    <meta name="description" content="Interactive Name Gender Classifier Neural Network. A from-scratch MLP (2,746 → 48 → 1) in pure JavaScript that guesses gender from Russian, English or transliterated names.">
+    <link rel="stylesheet" href="css/name-gender-classifier-neural-network.css">
+</head>
+<body>
+<header class="site-head">
+    <h1 class="site-title">Name Gender Classifier <span class="hi">Neural Network</span></h1>
+    <p class="site-sub">Interactive machine learning. A from-scratch MLP (2,746 -&gt; 48 -&gt; 1) in pure JavaScript
+        that guesses gender from Russian, English or transliterated names.</p>
+    <div class="head-btns">
+        <a href="https://github.com/smartlegionlab/name-gender-classifier-neural-network" target="_blank" rel="noopener">Repo</a>
+        <a href="https://smartlegionlab.github.io/interactive.html" target="_blank" rel="noopener">Projects</a>
+        <button type="button" onclick="openModal('helpModal')">? Help</button>
+        <button type="button" onclick="openModal('aboutModal')">About</button>
+    </div>
+</header>
+<div class="workspace">
+    <div class="panel">
+        <h3>1. Name &amp; Dataset</h3>
+        <input id="nameInput" placeholder="Александра / Анна Сергеевна / Alexander" oninput="onType()">
+        <div class="btn-group">
+            <button type="button" class="btn-pink" onclick="addName(1)">+ Is Female</button>
+            <button type="button" class="btn-blue" onclick="addName(0)">+ Is Male</button>
+            <button type="button" class="btn-info" onclick="randomName()">Random</button>
+            <button type="button" onclick="clearInput()">Clear</button>
+        </div>
+        <div class="stats" id="datasetStats">Female: 0 | Male: 0 (total 0)</div>
+        <div class="meter">
+            <span id="meterF" class="mf"></span>
+            <span id="meterM" class="mm"></span>
+        </div>
+        <div class="prediction" id="predText">Answer: -</div>
+        <div class="toast" id="toast"></div>
+        <div class="history-head">
+            <span id="historyStats">Guesses: 0</span>
+            <button type="button" class="btn-sm" onclick="clearGuessLog()">Clear</button>
+        </div>
+        <div class="history" id="historyBox"><i>No guesses yet.</i></div>
+    </div>
+    <div class="panel">
+        <h3>2. Neural Core (2,746 -&gt; 48 -&gt; 1)</h3>
+        <div class="canvas-area"><canvas id="netCanvas" width="640" height="540"></canvas></div>
+        <div class="btn-group">
+            <button type="button" class="btn-primary" id="trainBtn" onclick="toggleTrain()">Start Training</button>
+            <button type="button" class="btn-info" onclick="resplit()">Resplit</button>
+            <button type="button" class="btn-info" onclick="checkDataset()">Check</button>
+            <button type="button" class="btn-red" onclick="resetNetwork()">Reset</button>
+        </div>
+        <div class="btn-group">
+            <span class="model-lbl">model</span>
+            <button type="button" class="btn-info" onclick="exportModel()">Export</button>
+            <button type="button" class="btn-info" onclick="importModel()">Import</button>
+            <input type="file" id="modelFile" accept="application/json" style="display:none" onchange="onImportFile(event)">
+        </div>
+        <div class="stats" id="trainStats">Steps: 0 | Passes: 0 | Loss: -</div>
+    </div>
+    <div class="panel">
+        <h3>3. Learning Curve (loss / train / val)</h3>
+        <div class="canvas-area"><canvas id="lossCanvas" width="300" height="340"></canvas></div>
+        <div class="stats" id="lossStats">Train: - | Val: - | Loss: - | Best: -</div>
+    </div>
+</div>
+<div class="modal-overlay" id="helpModal">
+    <div class="modal">
+        <button type="button" class="modal-close" onclick="closeModal(this)">&#10005;</button>
+        <h3>How to Use</h3>
+        <ol>
+            <li>~750 names (Russian + English) are loaded - press <b class="accent">Start Training</b>.</li>
+            <li>Type in Russian, English or translit: <b>Александра</b>, <b>Анна Сергеевна</b>, <b>Alexander</b>.</li>
+            <li>Add your own names with <b class="accent">+ Is Female</b> / <b class="accent">+ Is Male</b>.</li>
+            <li>Green loss goes down, blue train acc and <b class="accent">orange val acc</b> go up. <b>Resplit</b> reshuffles the 80/20 split.</li>
+            <li>Keep a name in the input for ~1 sec to record it in the <b class="accent">Guess History</b>.</li>
+            <li><b class="accent">Export / Import</b> saves and loads the trained brain as a JSON file.</li>
+        </ol>
+    </div>
+</div>
+<div class="modal-overlay" id="aboutModal">
+    <div class="modal">
+        <button type="button" class="modal-close" onclick="closeModal(this)">&#10005;</button>
+        <h3>About</h3>
+        <div class="ab-head">
+            <div class="ab-name">Name Gender Classifier Neural Network</div>
+            <div class="ab-ver">version 1.0.0</div>
+        </div>
+        <p><b>Name Gender Classifier Neural Network</b> - a real neural network in pure JavaScript with live visualization; an upgraded port of the Rust project name-gender-nn-rs.</p>
+        <p><b>Normalization:</b> every name is transliterated to latin (Cyrillic to Latin), so Russian, English and translit inputs share one 27-letter alphabet.</p>
+        <p><b>Features (2,746 sparse inputs):</b> letter positions, reversed positions, first letter, final bigram/trigram, patronymic bigram/trigram, length bucket, vowel/consonant buckets, diminutive markers.</p>
+        <p><b>Core:</b> 48 hidden sigmoid neurons to 1 output (&gt;0.5 means female). Mini-batch SGD (batch 16), momentum 0.9, LR 0.1.</p>
+        <div class="ab-meta">
+            <div><b>Author:</b> Alexander Suvorov</div>
+            <div><b>License:</b> BSD 3-Clause</div>
+            <div><b>Repository:</b> <a href="https://github.com/smartlegionlab/name-gender-classifier-neural-network" target="_blank" rel="noopener">github.com/smartlegionlab/name-gender-classifier-neural-network</a></div>
+        </div>
+    </div>
+</div>
+<footer class="site-foot">
+    <p>&#169; 2026 <a href="https://github.com/smartlegionlab" target="_blank" rel="noopener">Smart Legion Lab</a> |
+        <a href="https://github.com/smartlegionlab/name-gender-classifier-neural-network" target="_blank" rel="noopener">Repository</a> |
+        <a href="https://smartlegionlab.github.io/interactive/name-gender-classifier-neural-network.html" target="_blank" rel="noopener">Site</a></p>
+</footer>
+<script src="js/name-gender-classifier-neural-network.js"></script>
+</body>
+</html>
